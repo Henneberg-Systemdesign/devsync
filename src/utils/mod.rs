@@ -37,7 +37,7 @@ impl From<std::io::Error> for SyncError {
 
 impl From<git2::Error> for SyncError {
     fn from(err: git2::Error) -> Self {
-        SyncError::Failed(format!("git: {}", err))
+        SyncError::Failed(format!("git: {err}"))
     }
 }
 
@@ -47,19 +47,15 @@ impl std::fmt::Display for SyncError {
             // SyncError::OptArg(opt, arg) => {
             //     write!(fmt, "Invalid option argument {} for {}", arg, opt)
             // }
-            SyncError::Failed(reason) => write!(fmt, "Operation failed because: {}", reason),
+            SyncError::Failed(reason) => write!(fmt, "Operation failed because: {reason}"),
             SyncError::Io(ref io) => std::fmt::Display::fmt(io, fmt),
         }
     }
 }
 
 pub fn log_stats_info(log_file: &mut fs::File, prefix: &str, i: &stats::Info) {
-    writeln!(
-        log_file,
-        "{} {}({}): {}",
-        prefix, i.name, i.category, i.desc
-    )
-    .expect("Cannot write to log file");
+    writeln!(log_file, "{prefix} {}({}): {}", i.name, i.category, i.desc)
+        .expect("Cannot write to log file");
 }
 
 /// Create directory but fist remove all entries recursively.
@@ -90,7 +86,7 @@ pub fn save_dirs_and_files(
                 // is this ours
                 if owned {
                     if let Ok(false) = test_file_owned(e.path().as_path()) {
-                        trace!("File {:?} not owned by us", e);
+                        trace!("File {e:?} not owned by us");
                         continue;
                     }
                 }
@@ -100,7 +96,7 @@ pub fn save_dirs_and_files(
                     if f.iter()
                         .any(|p| e.path().as_path().to_str().unwrap().ends_with(p))
                     {
-                        trace!("File {:?} filtered", e);
+                        trace!("File {e:?} filtered");
                         continue;
                     }
                 }
@@ -154,16 +150,14 @@ pub fn cp_r(s: &Path, t: &Path, f: &Path, archive: bool) -> Result<(), SyncError
 
     if !fs::symlink_metadata(&sf)?.is_file() {
         return Err(SyncError::Failed(format!(
-            "Path {:?} is not a regular file",
-            sf
+            "Path {sf:?} is not a regular file"
         )));
     }
 
-    trace!("Copying {:?} to {:?}", sf, tf);
+    trace!("Copying {sf:?} to {tf:?}");
     match fs::copy(&sf, &tf) {
         Err(_) => Err(SyncError::Failed(format!(
-            "Failed to copy {:?} to {:?}",
-            sf, tf
+            "Failed to copy {sf:?} to {tf:?}"
         )))?,
         Ok(_) => {
             if archive {
@@ -201,7 +195,7 @@ pub fn diff(s: &Path, t: &Path, f: &Path) -> bool {
     let p = f.strip_prefix(s).unwrap();
     let t = p.join(t).join(f.file_name().unwrap());
 
-    trace!("Check diff of {:?} vs {:?}", s, t);
+    trace!("Check diff of {s:?} vs {t:?}");
     match fs::metadata(t) {
         Ok(m) => {
             m.modified().unwrap() < f.metadata().unwrap().modified().unwrap()
@@ -222,8 +216,7 @@ pub fn set_file_timestamps(s: &Path, t: &Path) -> Result<(), SyncError> {
         Ok(())
     } else {
         Err(SyncError::Failed(format!(
-            "Failed to copy atime and mtime from {:?} to {:?}",
-            &s, &t
+            "Failed to copy atime and mtime from {s:?} to {t:?}"
         )))
     }
 }

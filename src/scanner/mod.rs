@@ -71,14 +71,14 @@ impl Scanner {
                     loop {
                         match scan.scan_chn.1.recv_timeout(Duration::from_millis(100)) {
                             Ok((p, i)) => {
-                                trace!("Scan path: {:?} on job {:?}", p, j);
-                                match scan.scan(p.as_path(), i, j) {
+                                trace!("Scan path: {p:?} on job {j:?}");
+                                match scan.scan(p.as_path(), i) {
                                     Ok(_) => {
-                                        trace!("Scan done path: {:?} on job {:?}", p, j);
+                                        trace!("Scan done path: {p:?} on job {j:?}");
                                         scan.scanned_one(j);
                                     }
                                     Err(e) => {
-                                        error!("Failed to scan {:?} because '{}'", p, e);
+                                        error!("Failed to scan {p:?} because '{e}'");
                                         scan.error_done(j);
                                     }
                                 }
@@ -97,21 +97,21 @@ impl Scanner {
                     // the process thread is left once there are no
                     // further jobs available on the channel
                     while let Ok(flav) = scan.proc_chn.1.try_recv() {
-                        let l = format!("flavour {:?}", flav);
-                        trace!("Process {} on job {:?}", l, j);
+                        let l = format!("flavour {flav:?}");
+                        trace!("Process {l} on job {j:?}");
                         match scan.process(flav, j) {
                             Ok(_) => {
-                                trace!("Processing done {} on job {:?}", l, j);
+                                trace!("Processing done {l} on job {j:?}");
                                 scan.done_one(j);
                             }
                             Err(e) => {
-                                error!("Failed to process {} because '{}'", l, e);
+                                error!("Failed to process {l} because '{e}'");
                                 scan.error_done(j);
                             }
                         }
                     }
 
-                    info!("Job {} leaving", j);
+                    info!("Job {j} leaving");
                 });
             }
 

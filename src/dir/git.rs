@@ -45,7 +45,7 @@ impl Git {
         if p.exists() {
             fs::remove_dir_all(p)?;
         }
-        fs::File::create(d.target_path.as_path().join(format!("{}.{}", n, s)))?;
+        fs::File::create(d.target_path.as_path().join(format!("{n}.{s}")))?;
         Ok(())
     }
 
@@ -74,7 +74,7 @@ impl Git {
 
         let mut stashes: Vec<(git2::Oid, String)> = Vec::new();
         r.stash_foreach(|_, name, id| {
-            trace!("Backup stash named {}", name);
+            trace!("Backup stash named {name}");
             stashes.push((*id, name.to_string()));
             true
         })?;
@@ -106,7 +106,7 @@ impl Git {
                 &sig?,
                 &mut EmailCreateOptions::default(),
             )?;
-            let _ = fs::write(p.join(format!("{}-{}", name, id)), mail.as_slice());
+            let _ = fs::write(p.join(format!("{name}-{id}")), mail.as_slice());
         }
         Ok(())
     }
@@ -140,15 +140,12 @@ impl Git {
                 let p = Path::new(diff.new_file().path().unwrap());
                 match diff.status() {
                     Delta::Modified if !self.ignore_unstaged => {
-                        trace!("Backup unstaged {:?}", p);
+                        trace!("Backup unstaged {p:?}");
                         if let Err(e) = utils::cp_r_d(&d.src_path, &tp_unstaged, p, true) {
                             d.send_runtime(stats::Info {
                                 category: self.category(),
                                 name: String::from(self.name()),
-                                desc: format!(
-                                    "Failed to backup unstaged file {:?} because {}",
-                                    p, e
-                                ),
+                                desc: format!("Failed to backup unstaged file {p:?} because {e}"),
                             });
                             if r.is_ok() {
                                 r = Err(SyncError::Failed(format!(
@@ -161,15 +158,12 @@ impl Git {
                         }
                     }
                     Delta::Untracked if !self.ignore_untracked => {
-                        trace!("Backup untracked {:?}", p);
+                        trace!("Backup untracked {p:?}");
                         if let Err(e) = utils::cp_r_d(&d.src_path, &tp_untracked, p, true) {
                             d.send_runtime(stats::Info {
                                 category: self.category(),
                                 name: String::from(self.name()),
-                                desc: format!(
-                                    "Failed to backup untracked file {:?} because {}",
-                                    p, e
-                                ),
+                                desc: format!("Failed to backup untracked file {p:?} because {e}"),
                             });
                             if r.is_ok() {
                                 r = Err(SyncError::Failed(format!(
@@ -221,7 +215,7 @@ impl Git {
             .clone(rp, p)
         {
             Ok(_) => Ok(()),
-            Err(_) => Err(SyncError::Failed(format!("Cannot clone repository {}", rp))),
+            Err(_) => Err(SyncError::Failed(format!("Cannot clone repository {rp}"))),
         }
     }
 
@@ -267,7 +261,7 @@ impl Git {
                 d.send_runtime(stats::Info {
                     category: self.category(),
                     name: self.name().to_string(),
-                    desc: format!("Failed to backup stashes because {}", e),
+                    desc: format!("Failed to backup stashes because {e}"),
                 });
             }
 
@@ -275,7 +269,7 @@ impl Git {
                 d.send_runtime(stats::Info {
                     category: self.category(),
                     name: self.name().to_string(),
-                    desc: format!("Failed to backup status because {}", e),
+                    desc: format!("Failed to backup status because {e}"),
                 });
             }
 
@@ -283,7 +277,7 @@ impl Git {
                 d.send_runtime(stats::Info {
                     category: self.category(),
                     name: self.name().to_string(),
-                    desc: format!("Failed to backup locals because {}", e),
+                    desc: format!("Failed to backup locals because {e}"),
                 });
             }
             Ok(())
@@ -340,7 +334,7 @@ impl Flavour for Git {
     }
 
     fn set_dir(&mut self, d: Dir) {
-        self.dir = Box::new(Some(d));
+        *self.dir = Some(d);
     }
 
     fn dir(&self) -> &Option<Dir> {

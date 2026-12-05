@@ -70,7 +70,7 @@ impl Svn {
         if p.exists() {
             fs::remove_dir_all(p)?;
         }
-        fs::File::create(d.target_path.as_path().join(format!("{}.{}", n, s)))?;
+        fs::File::create(d.target_path.as_path().join(format!("{n}.{s}")))?;
         Ok(())
     }
 
@@ -129,7 +129,7 @@ impl Svn {
                         p = p.parent().unwrap().to_path_buf();
                     }
                 }
-                Err(_) => error!("Failed to find SVN root for {:?}", p),
+                Err(_) => error!("Failed to find SVN root for {p:?}"),
             }
         }
 
@@ -235,7 +235,7 @@ impl Svn {
                 self.subdir_empty("modified")?;
             } else {
                 for f in &self.modified {
-                    trace!("Backup modified {:?}", f);
+                    trace!("Backup modified {f:?}");
                     utils::cp_d(
                         d.src_path.as_path(),
                         &d.target_path.as_path().join("modified"),
@@ -252,7 +252,7 @@ impl Svn {
                 self.subdir_empty("unversioned")?;
             } else {
                 for f in &self.unversioned {
-                    trace!("Backup unversioned {:?}", f);
+                    trace!("Backup unversioned {f:?}");
                     utils::cp_d(
                         d.src_path.as_path(),
                         &d.target_path.as_path().join("unversioned"),
@@ -333,7 +333,7 @@ impl Flavour for Svn {
     }
 
     fn set_dir(&mut self, d: Dir) {
-        self.dir = Box::new(Some(d));
+        *self.dir = Some(d);
     }
 
     fn dir(&self) -> &Option<Dir> {

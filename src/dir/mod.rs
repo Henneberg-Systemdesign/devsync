@@ -58,8 +58,6 @@ pub struct Dir {
     pub ex_dirs: Vec<PathBuf>,
     /// Extraneous files.
     pub ex_files: Vec<PathBuf>,
-    /// The job id this directory is processed in.
-    pub job: u8,
     /// Synchronization method.
     pub method: SyncMethod,
     /// The global configuration [super::Config].
@@ -70,7 +68,7 @@ pub struct Dir {
 
 impl Dir {
     /// Create new directory structure.
-    pub fn new(j: u8, cfg: Arc<Config>, chn: Sender<stats::Transport>) -> Self {
+    pub fn new(cfg: Arc<Config>, chn: Sender<stats::Transport>) -> Self {
         Dir {
             src_path: PathBuf::new(),
             target_path: PathBuf::new(),
@@ -78,7 +76,6 @@ impl Dir {
             files: Vec::new(),
             ex_dirs: Vec::new(),
             ex_files: Vec::new(),
-            job: j,
             method: SyncMethod::Merge,
             config: cfg,
             stats_chn: chn,
@@ -123,7 +120,7 @@ impl Dir {
                 self.send_runtime(stats::Info {
                     category: Category::Unknown,
                     name: String::new(),
-                    desc: format!("Failed to duplicate file {:?} because {}", f, e),
+                    desc: format!("Failed to duplicate file {f:?} because {e}"),
                 });
             }
         }
@@ -140,7 +137,7 @@ impl Dir {
                 self.send_runtime(stats::Info {
                     category: Category::Unknown,
                     name: String::new(),
-                    desc: format!("Failed to remove extraneous file {:?} because {}", f, e),
+                    desc: format!("Failed to remove extraneous file {f:?} because {e}"),
                 });
             }
         }
@@ -148,13 +145,13 @@ impl Dir {
         // now check if files have changed and update those
         for f in &self.files {
             if utils::diff(&self.src_path, &self.target_path, f) {
-                trace!("File {:?} has changed", &f);
+                trace!("File {f:?} has changed");
                 if let Err(e) = utils::cp(&self.src_path, &self.target_path, f, self.config.archive)
                 {
                     self.send_runtime(stats::Info {
                         category: Category::Unknown,
                         name: String::new(),
-                        desc: format!("Failed to merge file {:?} because {}", f, e),
+                        desc: format!("Failed to merge file {f:?} because {e}"),
                     });
                 }
             }
@@ -165,7 +162,7 @@ impl Dir {
     /// Helper function to send [stats::Command::Runtime] messages to
     /// [stats::Stats].
     pub fn send_runtime(&self, i: stats::Info) {
-        warn!("{}", &i.desc);
+        warn!("{}", i.desc);
         self.stats_chn
             .send(stats::Transport {
                 cmd: stats::Command::Runtime,
@@ -325,10 +322,9 @@ impl fmt::Debug for dyn Flavour + Send + Sync {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let p = format!("{:?}", self.dir().as_ref().unwrap().src_path);
         f.pad(&format!(
-            "name {}, category {} at {}",
+            "name {}, category {} at {p}",
             self.name(),
             self.category(),
-            p
         ))
     }
 }
@@ -376,7 +372,7 @@ mod test {
         let p = path();
         let (cfg, stats) = init(false, false);
 
-        let mut d = Dir::new(0, cfg, stats.sender().clone())
+        let mut d = Dir::new(cfg, stats.sender().clone())
             .set_src_path(p.clone())
             .set_target_path(p);
         let _ = d.ensure_target_path();
@@ -396,7 +392,7 @@ mod test {
 
         sample_dir(&sp);
 
-        let mut d = Dir::new(0, cfg.clone(), stats.sender().clone())
+        let mut d = Dir::new(cfg.clone(), stats.sender().clone())
             .set_src_path(sp)
             .set_target_path(tp.clone());
 
@@ -441,7 +437,7 @@ mod test {
         sample_dir(&tp);
         let _ = fs::remove_file(tp.join("file_a"));
 
-        let mut d = Dir::new(0, cfg.clone(), stats.sender().clone())
+        let mut d = Dir::new(cfg.clone(), stats.sender().clone())
             .set_src_path(sp.clone())
             .set_target_path(tp.clone());
 
@@ -491,7 +487,7 @@ mod test {
         std::thread::sleep(std::time::Duration::new(1, 0));
         sample_dir(&sp);
 
-        let mut d = Dir::new(0, cfg.clone(), stats.sender().clone())
+        let mut d = Dir::new(cfg.clone(), stats.sender().clone())
             .set_src_path(sp.clone())
             .set_target_path(tp.clone());
 
@@ -541,7 +537,7 @@ mod test {
         std::thread::sleep(std::time::Duration::new(1, 0));
         sample_dir(&tp);
 
-        let mut d = Dir::new(0, cfg.clone(), stats.sender().clone())
+        let mut d = Dir::new(cfg.clone(), stats.sender().clone())
             .set_src_path(sp)
             .set_target_path(tp.clone());
 

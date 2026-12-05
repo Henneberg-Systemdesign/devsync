@@ -11,7 +11,6 @@ version = "0.3.2"
 authors = ["Jochen Henneberg <jh@henneberg-systemdesign.com>"]
 description = "Backup tool for software developers - an object driven approach"
 readme = "README.md"
-homepage = "https://github.com/Henneberg-Systemdesign/devsync"
 repository = "https://github.com/Henneberg-Systemdesign/devsync"
 license-file = "LICENSE"
 keywords = ["backup", "developer"]

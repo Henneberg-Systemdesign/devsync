@@ -62,15 +62,15 @@ impl Scan {
     }
 
     /// Process directory.
-    pub fn scan(&self, p: &Path, f_name: Option<String>, job: u8) -> Result<(), SyncError> {
+    pub fn scan(&self, p: &Path, f_name: Option<String>) -> Result<(), SyncError> {
         let rp = p.strip_prefix(self.src_path.as_path()).unwrap();
         let t = self.target_path.as_path().join(rp);
 
-        let mut d = dir::Dir::new(job, self.config.clone(), self.stats_chn.clone())
+        let mut d = dir::Dir::new(self.config.clone(), self.stats_chn.clone())
             .set_src_path(p.to_path_buf())
             .set_target_path(t);
 
-        trace!("Remember files and directories in {:?}", p);
+        trace!("Remember files and directories in {p:?}");
         utils::save_dirs_and_files(
             d.src_path.as_path(),
             &mut d.dirs,
@@ -99,8 +99,8 @@ impl Scan {
             .flavours
             .iter()
             .find_map(|f| {
-                if f_name.is_some() {
-                    if f_name.as_ref().unwrap() == f.name() {
+                if let Some(f_name) = &f_name {
+                    if f_name == f.name() {
                         Some(f.build())
                     } else {
                         None
@@ -117,7 +117,7 @@ impl Scan {
             self.send_log(stats::Info {
                 category: flav.category(),
                 name: flav.name().to_string(),
-                desc: format!("Skipped {:?}", p),
+                desc: format!("Skipped {p:?}"),
             });
             // if we shall skip and extraneous directories shall be
             // removed do that
@@ -148,7 +148,7 @@ impl Scan {
                         self.scan_chn.0.send((p.clone(), stay.clone())).unwrap();
                     }
                 } else {
-                    trace!("Don't scan {:?} recursively", p);
+                    trace!("Don't scan {p:?} recursively");
                 }
 
                 // Send flavour to processing channel
@@ -156,7 +156,7 @@ impl Scan {
             }
             Err(_) => {
                 let p = flav.dir().as_ref().unwrap().src_path.as_path();
-                error!("Failed to prepare synchronization for {:?}", p);
+                error!("Failed to prepare synchronization for {p:?}");
             }
         }
 
@@ -170,13 +170,13 @@ impl Scan {
     ) -> Result<(), SyncError> {
         let p = flav.dir().as_ref().unwrap().src_path.as_path();
         let m = flav.method();
-        trace!("Syncing {:?} with method {:?}", p, m);
+        trace!("Syncing {p:?} with method {m:?}");
         self.update_job(
             job,
             Some(stats::Info {
                 category: flav.category(),
                 name: flav.name().to_string(),
-                desc: format!("{:?}", p),
+                desc: format!("{p:?}"),
             }),
         );
         match m {

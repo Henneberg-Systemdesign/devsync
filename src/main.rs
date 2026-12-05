@@ -43,11 +43,11 @@ pub struct Config {
 
 /// Prints help page.
 fn usage(program: &str, opts: getopts::Options, err: Option<getopts::Fail>) {
-    if err.is_some() {
-        let msg = format!("Error: {}", err.unwrap());
-        println!("{}\n", msg)
+    if let Some(err) = err {
+        let msg = format!("Error: {err}");
+        println!("{msg}\n")
     }
-    let brief = format!("Usage: {} [options]", program);
+    let brief = format!("Usage: {program} [options]");
     print!("{}", opts.usage(&brief));
 }
 
@@ -64,7 +64,7 @@ fn read_args_from_file() -> Result<String, std::io::Error> {
 fn write_args_to_file(args: &[String], p: &Path) -> Result<(), std::io::Error> {
     let sf = p.join(ARGS_FILE);
     let mut f = std::fs::File::create(&sf)?;
-    info!("Write '{}' to session file {:?}", args[1..].join(" "), sf);
+    info!("Write '{}' to session file {sf:?}", args[1..].join(" "));
     let _ = f.write(args[1..].join("\0").as_bytes())?;
     Ok(())
 }
@@ -205,7 +205,7 @@ fn main() {
                     stats::Command::ScanComplete => {
                         info!("Stats: Scanning of source directory completed")
                     }
-                    stats::Command::Job => info!("Stats: Job {:?} on {:?}", t.val, &t.info),
+                    stats::Command::Job => info!("Stats: Job {:?} on {:?}", t.val, t.info),
                     stats::Command::Log => {
                         utils::log_stats_info(&mut log_file, "Log from flavour", &t.info.unwrap())
                     }
@@ -217,7 +217,7 @@ fn main() {
                             i.name, i.category, i.desc
                         );
                     }
-                    _ => info!("Stats: {:?}", stats),
+                    _ => info!("Stats: {stats:?}"),
                 }
             }
         })
